@@ -6,10 +6,11 @@ const navToggle = document.getElementById('nav-toggle');
 const navLinks = document.getElementById('nav-links');
 const typedText = document.getElementById('typed-text');
 const contactForm = document.getElementById('contact-form');
+let navigationInitialized = false;
 
 // Typing Animation
 class TypeWriter {
-    constructor(element, words, wait = 3000) {
+    constructor(element, words, wait = 2500) {
         this.element = element;
         this.words = words;
         this.txt = '';
@@ -29,9 +30,9 @@ class TypeWriter {
             this.txt = fullTxt.substring(0, this.txt.length + 1);
         }
 
-        this.element.innerHTML = this.txt;
+        this.element.textContent = this.txt;
 
-        let typeSpeed = 150;
+        let typeSpeed = 120;
 
         if (this.isDeleting) {
             typeSpeed /= 2;
@@ -43,7 +44,7 @@ class TypeWriter {
         } else if (this.isDeleting && this.txt === '') {
             this.isDeleting = false;
             this.wordIndex++;
-            typeSpeed = 500;
+            typeSpeed = 400;
         }
 
         setTimeout(() => this.type(), typeSpeed);
@@ -54,13 +55,12 @@ class TypeWriter {
 function initTypingAnimation() {
     if (typedText) {
         const words = [
-            'M.Tech CSE Scholar',
-            'Python Developer',
-            'Data & ML Explorer',
-            'Backend Enthusiast',
-            'AI & RAG Researcher'
+            'M.Tech CSE Student',
+            'Python & ML Developer',
+            'NLP & RAG Builder',
+            'Data Pipeline Engineer'
         ];
-        new TypeWriter(typedText, words, 3000);
+        new TypeWriter(typedText, words, 2500);
     }
 }
 
@@ -79,13 +79,12 @@ function handleNavbarScroll() {
 function toggleMobileMenu() {
     if (navLinks) {
         navLinks.classList.toggle('active');
-        
-        // Animate hamburger icon
+
         if (navToggle) {
             const spans = navToggle.querySelectorAll('span');
             spans.forEach((span, index) => {
                 if (navLinks.classList.contains('active')) {
-                    switch(index) {
+                    switch (index) {
                         case 0:
                             span.style.transform = 'rotate(45deg) translate(5px, 5px)';
                             break;
@@ -105,24 +104,43 @@ function toggleMobileMenu() {
     }
 }
 
-// Smooth Scrolling for Navigation Links
+// Keep URL clean without #hash fragments
+function clearUrlHash() {
+    if (window.location.hash) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+}
+
+// Smooth Scrolling for Internal Section Links
 function smoothScrollToSection(targetId) {
+    if (targetId === '#home') {
+        window.scrollTo({
+            top: 0,
+            behavior: 'smooth'
+        });
+        clearUrlHash();
+        if (navLinks && navLinks.classList.contains('active')) {
+            toggleMobileMenu();
+        }
+        return true;
+    }
+
     const targetElement = document.querySelector(targetId);
-    
+
     if (targetElement) {
         const navHeight = navbar ? navbar.offsetHeight : 80;
         const targetPosition = targetElement.offsetTop - navHeight;
-        
+
         window.scrollTo({
             top: targetPosition,
             behavior: 'smooth'
         });
-        
-        // Close mobile menu if open
+        clearUrlHash();
+
         if (navLinks && navLinks.classList.contains('active')) {
             toggleMobileMenu();
         }
-        
+
         return true;
     }
     return false;
@@ -133,14 +151,13 @@ function updateActiveNavLink() {
     const sections = document.querySelectorAll('section[id]');
     const navHeight = navbar ? navbar.offsetHeight : 80;
     const scrollPosition = window.scrollY + navHeight + 100;
-    
+
     sections.forEach(section => {
         const sectionTop = section.offsetTop;
         const sectionHeight = section.offsetHeight;
         const sectionId = section.getAttribute('id');
-        
+
         if (scrollPosition >= sectionTop && scrollPosition < sectionTop + sectionHeight) {
-            // Update all nav links
             document.querySelectorAll('.nav-link').forEach(link => {
                 link.classList.remove('active');
                 if (link.getAttribute('href') === `#${sectionId}`) {
@@ -151,63 +168,20 @@ function updateActiveNavLink() {
     });
 }
 
-// Contact Form Handling
-function handleContactForm(e) {
-    e.preventDefault();
-    
-    const formData = new FormData(contactForm);
-    const name = formData.get('entry.1810067648');
-    const email = formData.get('entry.1315519357');
-    const message = formData.get('entry.1496929854');
-    
-    // Simple validation
-    if (!name || !email || !message) {
-        showNotification('Please fill in all fields', 'error');
-        return;
-    }
-    
-    if (!isValidEmail(email)) {
-        showNotification('Please enter a valid email address', 'error');
-        return;
-    }
-    
-    // Simulate form submission
-    const submitButton = contactForm.querySelector('button[type="submit"]');
-    const originalText = submitButton.textContent;
-    
-    submitButton.textContent = 'Sending...';
-    submitButton.disabled = true;
-    
-    setTimeout(() => {
-        showNotification('Thank you! Your message has been sent successfully.', 'success');
-        contactForm.reset();
-        submitButton.textContent = originalText;
-        submitButton.disabled = false;
-    }, 2000);
-}
-
-// Email validation
-function isValidEmail(email) {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
-}
-
 // Notification system
 function showNotification(message, type = 'info') {
-    // Remove existing notifications
     const existingNotifications = document.querySelectorAll('.notification');
     existingNotifications.forEach(notif => notif.remove());
-    
+
     const notification = document.createElement('div');
     notification.className = `notification notification--${type}`;
     notification.innerHTML = `
         <div class="notification-content">
             <span>${message}</span>
-            <button class="notification-close">&times;</button>
+            <button class="notification-close" aria-label="Close notification">&times;</button>
         </div>
     `;
-    
-    // Add notification styles
+
     notification.style.cssText = `
         position: fixed;
         top: 20px;
@@ -225,15 +199,13 @@ function showNotification(message, type = 'info') {
         ${type === 'error' ? 'background: #ef4444;' : ''}
         ${type === 'info' ? 'background: #3b82f6;' : ''}
     `;
-    
+
     document.body.appendChild(notification);
-    
-    // Animate in
+
     requestAnimationFrame(() => {
         notification.style.transform = 'translateX(0)';
     });
-    
-    // Close functionality
+
     const closeBtn = notification.querySelector('.notification-close');
     closeBtn.style.cssText = `
         background: none;
@@ -244,13 +216,12 @@ function showNotification(message, type = 'info') {
         margin-left: 1rem;
         padding: 0;
     `;
-    
+
     closeBtn.addEventListener('click', () => {
         notification.style.transform = 'translateX(100%)';
         setTimeout(() => notification.remove(), 300);
     });
-    
-    // Auto remove after 5 seconds
+
     setTimeout(() => {
         if (notification.parentNode) {
             notification.style.transform = 'translateX(100%)';
@@ -265,18 +236,19 @@ function scrollToTop() {
         top: 0,
         behavior: 'smooth'
     });
+    clearUrlHash();
 }
 
 // Show/hide scroll to top button
 function toggleScrollTopButton() {
     let scrollTopBtn = document.querySelector('.scroll-top-btn');
-    
+
     if (!scrollTopBtn) {
         scrollTopBtn = document.createElement('button');
         scrollTopBtn.className = 'scroll-top-btn';
         scrollTopBtn.innerHTML = '↑';
         scrollTopBtn.setAttribute('aria-label', 'Scroll to top');
-        
+
         scrollTopBtn.style.cssText = `
             position: fixed;
             bottom: 30px;
@@ -297,7 +269,7 @@ function toggleScrollTopButton() {
             transform: translateY(100px);
             box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
         `;
-        
+
         scrollTopBtn.addEventListener('click', scrollToTop);
         scrollTopBtn.addEventListener('mouseenter', () => {
             scrollTopBtn.style.transform = 'translateY(-5px) scale(1.1)';
@@ -305,10 +277,10 @@ function toggleScrollTopButton() {
         scrollTopBtn.addEventListener('mouseleave', () => {
             scrollTopBtn.style.transform = 'translateY(0) scale(1)';
         });
-        
+
         document.body.appendChild(scrollTopBtn);
     }
-    
+
     if (window.scrollY > 500) {
         scrollTopBtn.style.opacity = '1';
         scrollTopBtn.style.visibility = 'visible';
@@ -324,18 +296,16 @@ function toggleScrollTopButton() {
 function setupSVGInteractions() {
     const profilePlaceholder = document.querySelector('.profile-placeholder');
     const profileSVG = document.querySelector('.profile-placeholder svg');
-    
+
     if (profilePlaceholder && profileSVG) {
-        // Add subtle rotation on hover
         profilePlaceholder.addEventListener('mouseenter', () => {
             profileSVG.style.transform = 'translateY(-5px) rotate(5deg)';
         });
-        
+
         profilePlaceholder.addEventListener('mouseleave', () => {
             profileSVG.style.transform = 'translateY(0) rotate(0deg)';
         });
-        
-        // Add click interaction
+
         profilePlaceholder.addEventListener('click', () => {
             profileSVG.style.transform = 'translateY(-10px) rotate(10deg) scale(1.1)';
             setTimeout(() => {
@@ -345,38 +315,37 @@ function setupSVGInteractions() {
     }
 }
 
-// Performance optimization: throttle scroll events
+// Throttle helper for scroll events
 function throttle(func, limit) {
     let inThrottle;
-    return function() {
+    return function () {
         const args = arguments;
         const context = this;
         if (!inThrottle) {
             func.apply(context, args);
             inThrottle = true;
-            setTimeout(() => inThrottle = false, limit);
+            setTimeout(() => (inThrottle = false), limit);
         }
-    }
+    };
 }
 
-// Throttled scroll handler
 const throttledScroll = throttle(() => {
     handleNavbarScroll();
     updateActiveNavLink();
     toggleScrollTopButton();
 }, 16);
 
-// Add smooth reveal animations for sections
+// Reveal animations for cards
 function addRevealAnimations() {
     const revealElements = document.querySelectorAll('.skill-category, .project-card');
-    
+
     revealElements.forEach((el, index) => {
         el.style.opacity = '0';
         el.style.transform = 'translateY(20px)';
-        el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
-        el.style.transitionDelay = `${index * 0.1}s`;
+        el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+        el.style.transitionDelay = `${(index % 4) * 0.1}s`;
     });
-    
+
     const revealObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
@@ -385,127 +354,30 @@ function addRevealAnimations() {
             }
         });
     }, { threshold: 0.1 });
-    
+
     revealElements.forEach(el => revealObserver.observe(el));
 }
 
-// Initialize all functionality
-function init() {
-    console.log('Initializing portfolio...');
-    
-    // Initialize typing animation
-    initTypingAnimation();
-    
-    // Setup SVG interactions
-    setupSVGInteractions();
-
-    // Auto update copyright year
-    updateCopyrightYear();
-    
-    // Contact form
-    if (contactForm) {
-    contactForm.addEventListener('submit', function() {
-        setTimeout(() => {
-            showNotification('Thank you! Your message has been sent successfully.', 'success');
-            contactForm.reset();
-        }, 1000);
-    });
-}
-    
-    // Scroll event listener
-    window.addEventListener('scroll', throttledScroll, { passive: true });
-    
-    // Initial calls
-    handleNavbarScroll();
-    updateActiveNavLink();
-    toggleScrollTopButton();
-    
-    // Initialize reveal animations
-    setTimeout(addRevealAnimations, 500);
-    
-    console.log('Portfolio initialized successfully');
-}
-
-// Setup navigation after DOM is fully loaded
+// Setup navigation for internal hash links without polluting URL
 function setupNavigation() {
-    // Navigation link event listeners
-    const allNavLinks = document.querySelectorAll('.nav-link');
-    allNavLinks.forEach(link => {
-        link.addEventListener('click', function(e) {
-            e.preventDefault();
+    if (navigationInitialized) return;
+    navigationInitialized = true;
+
+    const internalAnchors = document.querySelectorAll('a[href^="#"]');
+    internalAnchors.forEach(anchor => {
+        anchor.addEventListener('click', function (e) {
             const href = this.getAttribute('href');
             if (href && href.startsWith('#')) {
+                e.preventDefault();
                 smoothScrollToSection(href);
             }
         });
     });
-    
-    // Mobile toggle
+
     if (navToggle) {
         navToggle.addEventListener('click', toggleMobileMenu);
     }
-    
-    // Hero CTA buttons
-    const heroButtons = document.querySelectorAll('.hero-buttons .btn');
-    heroButtons.forEach(btn => {
-        btn.addEventListener('click', function(e) {
-            e.preventDefault();
-            const href = this.getAttribute('href');
-            if (href && href.startsWith('#')) {
-                smoothScrollToSection(href);
-            }
-        });
-    });
-    
-    console.log('Navigation setup complete');
 }
-
-// Start everything when DOM is loaded
-document.addEventListener('DOMContentLoaded', function() {
-    init();
-    setupNavigation();
-});
-
-// Additional setup when page is fully loaded
-window.addEventListener('load', function() {
-    // Re-setup navigation after everything is loaded to ensure all elements are available
-    setupNavigation();
-    
-    // Trigger initial animations
-    document.body.classList.add('loaded');
-    
-    console.log('Portfolio fully loaded and navigation confirmed');
-});
-
-// Keyboard navigation support
-document.addEventListener('keydown', (e) => {
-    // ESC key closes mobile menu
-    if (e.key === 'Escape') {
-        const mobileNav = document.getElementById('nav-links');
-        if (mobileNav?.classList.contains('active')) {
-            toggleMobileMenu();
-        }
-    }
-    
-    // Enter key on navigation links
-    if (e.key === 'Enter' && e.target.classList.contains('nav-link')) {
-        e.target.click();
-    }
-    
-    // Space bar on SVG for accessibility
-    if (e.key === ' ' && e.target.closest('.profile-placeholder')) {
-        e.preventDefault();
-        e.target.closest('.profile-placeholder').click();
-    }
-});
-
-// Resize handling for mobile menu
-window.addEventListener('resize', () => {
-    const mobileNav = document.getElementById('nav-links');
-    if (window.innerWidth > 768 && mobileNav?.classList.contains('active')) {
-        toggleMobileMenu();
-    }
-});
 
 // Auto-update copyright year
 function updateCopyrightYear() {
@@ -514,3 +386,68 @@ function updateCopyrightYear() {
         yearElement.textContent = new Date().getFullYear();
     }
 }
+
+// Initialize all functionality
+function init() {
+    clearUrlHash();
+    initTypingAnimation();
+    setupSVGInteractions();
+    updateCopyrightYear();
+
+    if (contactForm) {
+        contactForm.addEventListener('submit', function () {
+            const submitButton = contactForm.querySelector('button[type="submit"]');
+            const originalText = submitButton.textContent;
+            submitButton.textContent = 'Sending...';
+            submitButton.disabled = true;
+
+            setTimeout(() => {
+                showNotification('Thank you! Your message has been sent successfully.', 'success');
+                contactForm.reset();
+                submitButton.textContent = originalText;
+                submitButton.disabled = false;
+            }, 1000);
+        });
+    }
+
+    window.addEventListener('scroll', throttledScroll, { passive: true });
+    window.addEventListener('hashchange', clearUrlHash);
+
+    handleNavbarScroll();
+    updateActiveNavLink();
+    toggleScrollTopButton();
+
+    setTimeout(addRevealAnimations, 200);
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    init();
+    setupNavigation();
+});
+
+window.addEventListener('load', function () {
+    document.body.classList.add('loaded');
+});
+
+// Keyboard navigation support
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        const mobileNav = document.getElementById('nav-links');
+        if (mobileNav && mobileNav.classList.contains('active')) {
+            toggleMobileMenu();
+        }
+    }
+
+    if (e.key === ' ' && e.target.closest('.profile-placeholder')) {
+        e.preventDefault();
+        e.target.closest('.profile-placeholder').click();
+    }
+});
+
+// Close mobile menu on desktop resize
+window.addEventListener('resize', () => {
+    const mobileNav = document.getElementById('nav-links');
+    if (window.innerWidth > 768 && mobileNav && mobileNav.classList.contains('active')) {
+        toggleMobileMenu();
+    }
+});
